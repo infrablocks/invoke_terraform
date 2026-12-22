@@ -6,6 +6,7 @@ from infrablocks.invoke_terraform.terraform import (
     BackendConfig,
     Environment,
     Executor,
+    LockTimeoutMinutes,
     Terraform,
     Variables,
 )
@@ -111,6 +112,26 @@ class TestTerraform:
 
         executor.execute.assert_called_once_with(
             ["terraform", "plan", '-var="foo=1"'], environment=None
+        )
+
+    def test_plan_executes_with_lock_timeout(self):
+        executor = Mock(spec=Executor)
+        terraform = Terraform(executor)
+
+        terraform.plan(lock=LockTimeoutMinutes(5))
+
+        executor.execute.assert_called_once_with(
+            ["terraform", "plan", "-lock-timeout=5m"], environment=None
+        )
+
+    def test_plan_executes_with_no_lock(self):
+        executor = Mock(spec=Executor)
+        terraform = Terraform(executor)
+
+        terraform.plan(lock="no_lock")
+
+        executor.execute.assert_called_once_with(
+            ["terraform", "plan", "-lock=false"], environment=None
         )
 
     def test_plan_executes_with_environment(self):
@@ -509,6 +530,46 @@ class TestTerraform:
             ["terraform", "apply", "-auto-approve"], environment=None
         )
 
+    def test_apply_executes_with_lock_timeout(self):
+        executor = Mock(spec=Executor)
+        terraform = Terraform(executor)
+
+        terraform.apply(lock=LockTimeoutMinutes(5))
+
+        executor.execute.assert_called_once_with(
+            ["terraform", "apply", "-lock-timeout=5m"], environment=None
+        )
+
+    def test_apply_executes_with_no_lock(self):
+        executor = Mock(spec=Executor)
+        terraform = Terraform(executor)
+
+        terraform.apply(lock="no_lock")
+
+        executor.execute.assert_called_once_with(
+            ["terraform", "apply", "-lock=false"], environment=None
+        )
+
+    def test_apply_executes_with_autoapprove_lock_and_vars(self):
+        executor = Mock(spec=Executor)
+        terraform = Terraform(executor)
+        variables: Variables = {"foo": 1}
+
+        terraform.apply(
+            autoapprove=True, lock=LockTimeoutMinutes(5), vars=variables
+        )
+
+        executor.execute.assert_called_once_with(
+            [
+                "terraform",
+                "apply",
+                "-auto-approve",
+                "-lock-timeout=5m",
+                '-var="foo=1"',
+            ],
+            environment=None,
+        )
+
     def test_apply_executes_with_environment(self):
         executor = Mock(spec=Executor)
         terraform = Terraform(executor)
@@ -742,6 +803,26 @@ class TestTerraform:
 
         executor.execute.assert_called_once_with(
             ["terraform", "destroy", "-auto-approve"], environment=None
+        )
+
+    def test_destroy_executes_with_lock_timeout(self):
+        executor = Mock(spec=Executor)
+        terraform = Terraform(executor)
+
+        terraform.destroy(lock=LockTimeoutMinutes(5))
+
+        executor.execute.assert_called_once_with(
+            ["terraform", "destroy", "-lock-timeout=5m"], environment=None
+        )
+
+    def test_destroy_executes_with_no_lock(self):
+        executor = Mock(spec=Executor)
+        terraform = Terraform(executor)
+
+        terraform.destroy(lock="no_lock")
+
+        executor.execute.assert_called_once_with(
+            ["terraform", "destroy", "-lock=false"], environment=None
         )
 
     def test_destroy_executes_with_environment(self):

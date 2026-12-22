@@ -15,12 +15,18 @@ from .configuration import (
 from .factory import (
     TerraformTaskFactory,
 )
+from .terraform import (
+    LockOption,
+    LockTimeoutMinutes,
+)
 
 __all__ = [
     "ApplyConfiguration",
     "Configuration",
     "ConfigureFunction",
     "DestroyConfiguration",
+    "LockOption",
+    "LockTimeoutMinutes",
     "OutputConfiguration",
     "PlanConfiguration",
     "TerraformTaskCollection",
