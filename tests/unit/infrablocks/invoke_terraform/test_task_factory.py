@@ -11,6 +11,7 @@ from infrablocks.invoke_terraform import (
 )
 from infrablocks.invoke_terraform.terraform import (
     BackendConfig,
+    LockTimeoutMinutes,
     Result,
     Terraform,
     Variables,
@@ -134,7 +135,7 @@ class TestTaskFactory:
             environment={},
         )
         terraform.plan.assert_called_once_with(
-            chdir=source_directory, vars=variables, environment={}
+            chdir=source_directory, vars=variables, lock=None, environment={}
         )
 
     def test_plan_uses_environment_in_all_commands_when_set(self):
@@ -170,7 +171,51 @@ class TestTaskFactory:
         )
 
         terraform.plan.assert_called_once_with(
-            chdir=source_directory, vars={}, environment=environment
+            chdir=source_directory, vars={}, lock=None, environment=environment
+        )
+
+    def test_plan_uses_lock_timeout_when_set(self):
+        terraform = Mock(spec=Terraform)
+        task_factory = TerraformTaskFactory(
+            terraform_factory=MockTerraformFactory(terraform)
+        )
+        source_directory = "/some/path"
+
+        def configure(_context, _, configuration: Configuration):
+            configuration.source_directory = source_directory
+            configuration.lock = LockTimeoutMinutes(5)
+
+        plan = task_factory.create_plan_task("database", configure, [])
+
+        plan(Context())
+
+        terraform.plan.assert_called_once_with(
+            chdir=source_directory,
+            vars={},
+            lock=LockTimeoutMinutes(5),
+            environment={},
+        )
+
+    def test_plan_uses_no_lock_when_set(self):
+        terraform = Mock(spec=Terraform)
+        task_factory = TerraformTaskFactory(
+            terraform_factory=MockTerraformFactory(terraform)
+        )
+        source_directory = "/some/path"
+
+        def configure(_context, _, configuration: Configuration):
+            configuration.source_directory = source_directory
+            configuration.lock = "no_lock"
+
+        plan = task_factory.create_plan_task("database", configure, [])
+
+        plan(Context())
+
+        terraform.plan.assert_called_once_with(
+            chdir=source_directory,
+            vars={},
+            lock="no_lock",
+            environment={},
         )
 
     def test_apply_includes_configuration_name_in_docstring(self):
@@ -222,6 +267,7 @@ class TestTaskFactory:
             chdir=source_directory,
             vars=variables,
             autoapprove=True,
+            lock=None,
             environment={},
         )
 
@@ -281,7 +327,54 @@ class TestTaskFactory:
             chdir=source_directory,
             vars={},
             autoapprove=True,
+            lock=None,
             environment=environment,
+        )
+
+    def test_apply_uses_lock_timeout_when_set(self):
+        terraform = Mock(spec=Terraform)
+        task_factory = TerraformTaskFactory(
+            terraform_factory=MockTerraformFactory(terraform)
+        )
+        source_directory = "/some/path"
+
+        def configure(_context, _, configuration: Configuration):
+            configuration.source_directory = source_directory
+            configuration.lock = LockTimeoutMinutes(5)
+
+        apply = task_factory.create_apply_task("loadbalancer", configure, [])
+
+        apply(Context())
+
+        terraform.apply.assert_called_once_with(
+            chdir=source_directory,
+            vars={},
+            autoapprove=True,
+            lock=LockTimeoutMinutes(5),
+            environment={},
+        )
+
+    def test_apply_uses_no_lock_when_set(self):
+        terraform = Mock(spec=Terraform)
+        task_factory = TerraformTaskFactory(
+            terraform_factory=MockTerraformFactory(terraform)
+        )
+        source_directory = "/some/path"
+
+        def configure(_context, _, configuration: Configuration):
+            configuration.source_directory = source_directory
+            configuration.lock = "no_lock"
+
+        apply = task_factory.create_apply_task("loadbalancer", configure, [])
+
+        apply(Context())
+
+        terraform.apply.assert_called_once_with(
+            chdir=source_directory,
+            vars={},
+            autoapprove=True,
+            lock="no_lock",
+            environment={},
         )
 
     def test_destroy_includes_configuration_name_in_docstring(self):
@@ -333,6 +426,7 @@ class TestTaskFactory:
             chdir=source_directory,
             vars=variables,
             autoapprove=True,
+            lock=None,
             environment={},
         )
 
@@ -392,7 +486,54 @@ class TestTaskFactory:
             chdir=source_directory,
             vars={},
             autoapprove=True,
+            lock=None,
             environment=environment,
+        )
+
+    def test_destroy_uses_lock_timeout_when_set(self):
+        terraform = Mock(spec=Terraform)
+        task_factory = TerraformTaskFactory(
+            terraform_factory=MockTerraformFactory(terraform)
+        )
+        source_directory = "/some/path"
+
+        def configure(_context, _, configuration: Configuration):
+            configuration.source_directory = source_directory
+            configuration.lock = LockTimeoutMinutes(5)
+
+        destroy = task_factory.create_destroy_task("service", configure, [])
+
+        destroy(Context())
+
+        terraform.destroy.assert_called_once_with(
+            chdir=source_directory,
+            vars={},
+            autoapprove=True,
+            lock=LockTimeoutMinutes(5),
+            environment={},
+        )
+
+    def test_destroy_uses_no_lock_when_set(self):
+        terraform = Mock(spec=Terraform)
+        task_factory = TerraformTaskFactory(
+            terraform_factory=MockTerraformFactory(terraform)
+        )
+        source_directory = "/some/path"
+
+        def configure(_context, _, configuration: Configuration):
+            configuration.source_directory = source_directory
+            configuration.lock = "no_lock"
+
+        destroy = task_factory.create_destroy_task("service", configure, [])
+
+        destroy(Context())
+
+        terraform.destroy.assert_called_once_with(
+            chdir=source_directory,
+            vars={},
+            autoapprove=True,
+            lock="no_lock",
+            environment={},
         )
 
     def test_validate_includes_configuration_name_in_docstring(self):

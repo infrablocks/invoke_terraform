@@ -10,6 +10,7 @@ from infrablocks.invoke_factory import (
 from infrablocks.invoke_terraform.terraform import (
     BackendConfig,
     Environment,
+    LockOption,
     Variables,
 )
 
@@ -37,6 +38,7 @@ class PlanConfiguration:
 
     variables: Variables
     workspace: str | None
+    lock: LockOption | None = None
 
     environment: Environment | None = None
 
@@ -45,6 +47,7 @@ class PlanConfiguration:
             self.init = configuration.init
             self.variables = configuration.variables
             self.workspace = configuration.workspace
+            self.lock = configuration.lock
             self.environment = configuration.environment or {}
 
 
@@ -72,6 +75,7 @@ class ApplyConfiguration:
     variables: Variables
     workspace: str | None
     auto_approve: bool = True
+    lock: LockOption | None = None
 
     environment: Environment | None = None
 
@@ -81,6 +85,7 @@ class ApplyConfiguration:
             self.variables = configuration.variables
             self.workspace = configuration.workspace
             self.auto_approve = configuration.auto_approve
+            self.lock = configuration.lock
             self.environment = configuration.environment or {}
 
 
@@ -91,6 +96,7 @@ class DestroyConfiguration:
     variables: Variables
     workspace: str | None
     auto_approve: bool = True
+    lock: LockOption | None = None
 
     environment: Environment | None = None
 
@@ -100,6 +106,7 @@ class DestroyConfiguration:
             self.variables = configuration.variables
             self.workspace = configuration.workspace
             self.auto_approve = configuration.auto_approve
+            self.lock = configuration.lock
             self.environment = configuration.environment or {}
 
 
@@ -132,6 +139,7 @@ class Configuration:
     variables: Variables
     workspace: str | None
     auto_approve: bool = True
+    lock: LockOption | None = None
 
     environment: Environment | None = None
 
@@ -139,10 +147,12 @@ class Configuration:
     def create_empty():
         return Configuration(
             init=InitSpecificConfiguration(
-                backend_config={}, reconfigure=False
+                backend_config={},
+                reconfigure=False,
             ),
             output=OutputSpecificConfiguration(
-                json=False, capture_stdout=False
+                json=False,
+                capture_stdout=False,
             ),
             validate=ValidateSpecificConfiguration(json=False),
             source_directory="",
@@ -191,7 +201,7 @@ class Configuration:
             case _:
                 raise ValueError(
                     "Unsupported configuration type: "
-                    + type(configuration).__name__
+                    + type(configuration).__name__,
                 )
 
 

@@ -1,7 +1,7 @@
 import json
 from collections.abc import Mapping, Sequence
 from tempfile import TemporaryFile
-from typing import IO, Literal
+from typing import IO, Literal, NewType, assert_never
 
 type ConfigurationValue = (
     bool
@@ -17,6 +17,10 @@ type BackendConfig = str | Mapping[str, ConfigurationValue]
 type Environment = Mapping[str, str]
 type StreamName = Literal["stdout"] | Literal["stderr"]
 type StreamNames = set[StreamName]
+
+
+LockTimeoutMinutes = NewType("LockTimeoutMinutes", int)
+type LockOption = LockTimeoutMinutes | Literal["no_lock"]
 
 
 class Result:
@@ -48,6 +52,21 @@ def _capture_stream(
     if _captures(capture, stream):
         return TemporaryFile(mode="w+t")
     return None
+
+
+def _resolve_lock_flag(lock: LockOption | None) -> list[str]:
+    match lock:
+        case None:
+            return []
+
+        case "no_lock":
+            return ["-lock=false"]
+
+        case int():
+            return [f"-lock-timeout={lock}m"]
+
+        case _:
+            assert_never(lock)
 
 
 class Terraform:
@@ -91,10 +110,12 @@ class Terraform:
         self,
         chdir: str | None = None,
         vars: Variables | None = None,
+        lock: LockOption | None = None,
         environment: Environment | None = None,
     ):
         base_command = self._build_base_command(chdir)
-        command = base_command + ["plan"] + self._build_vars(vars)
+        lock_flag = _resolve_lock_flag(lock)
+        command = base_command + ["plan"] + lock_flag + self._build_vars(vars)
 
         self._executor.execute(command, environment=environment)
 
@@ -103,14 +124,17 @@ class Terraform:
         chdir: str | None = None,
         vars: Variables | None = None,
         autoapprove: bool = False,
+        lock: LockOption | None = None,
         environment: Environment | None = None,
     ):
         base_command = self._build_base_command(chdir)
         autoapprove_flag = ["-auto-approve"] if autoapprove else []
+        lock_flag = _resolve_lock_flag(lock)
         command = (
             base_command
             + ["apply"]
             + autoapprove_flag
+            + lock_flag
             + self._build_vars(vars)
         )
 
@@ -121,14 +145,17 @@ class Terraform:
         chdir: str | None = None,
         vars: Variables | None = None,
         autoapprove: bool = False,
+        lock: LockOption | None = None,
         environment: Environment | None = None,
     ):
         base_command = self._build_base_command(chdir)
         autoapprove_flag = ["-auto-approve"] if autoapprove else []
+        lock_flag = _resolve_lock_flag(lock)
         command = (
             base_command
             + ["destroy"]
             + autoapprove_flag
+            + lock_flag
             + self._build_vars(vars)
         )
 

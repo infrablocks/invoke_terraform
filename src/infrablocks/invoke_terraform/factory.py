@@ -35,6 +35,7 @@ class TerraformTaskFactory:
             terraform.plan(
                 chdir=configuration.source_directory,
                 vars=configuration.variables,
+                lock=configuration.lock,
                 environment=configuration.environment,
             )
 
@@ -58,6 +59,7 @@ class TerraformTaskFactory:
                 chdir=configuration.source_directory,
                 vars=configuration.variables,
                 autoapprove=configuration.auto_approve,
+                lock=configuration.lock,
                 environment=configuration.environment,
             )
 
@@ -81,6 +83,7 @@ class TerraformTaskFactory:
                 chdir=configuration.source_directory,
                 vars=configuration.variables,
                 autoapprove=configuration.auto_approve,
+                lock=configuration.lock,
                 environment=configuration.environment,
             )
 
